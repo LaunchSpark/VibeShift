@@ -52,8 +52,7 @@ def install(version: str) -> Path:
     resp.raise_for_status()
     DEST.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
-        archive_binary = "pocketbase.exe" if platform.system() == "Windows" else "pocketbase"
-        data = zf.read(archive_binary)
+        data = zf.read(BINARY_NAME)
     BINARY.write_bytes(data)
     BINARY.chmod(BINARY.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return BINARY

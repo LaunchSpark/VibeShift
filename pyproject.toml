@@ -17,6 +17,7 @@ dependencies = [
   "anywidget>=0.11",
   "wigglystuff>=0.5",
   "discord.py>=2.7,<3",
+  "aiohttp>=3.8",
   "python-dotenv>=1.0",
   "laya @ git+https://github.com/NandhaKishorM/laya.git",
   "huggingface_hub",
@@ -99,6 +100,9 @@ eval-nrc = "python -m evaluation.models.nrc_lexicon.run"              # D
 eval-stack = "python -m evaluation.models.stacking.train"             # D
 eval-report = "python -m evaluation.eval.evaluate"                    # D
 eval-notebook = "marimo edit evaluation/eval/explore_eval.py"         # everyone
+eval-human-w5 = "python -m evaluation.human_labeled_w5"                # supplied W=5 human labels
+eval-w5-compare = "python -m evaluation.w5_model_comparison"            # W=5 model comparison
+eval-w5-train-laya = "python -m evaluation.train_laya_human_w5"          # 80/20 supervised W=5 run
 
 # Windowed labeling (evaluation/labeling/). Needs `pixi run pb` running.
 label-import = "python -m evaluation.labeling.importer"               # everyone (once per CSV)
