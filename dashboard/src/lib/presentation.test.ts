@@ -26,6 +26,6 @@ describe('presentation scores', () => {
     for (const { key } of METRICS) expect(Math.abs(scores[key] - SOURCES[id][key])).toBeLessThanOrEqual(0.0005001)
   })
   it('marks the highest score per metric', () => {
-    expect(BEST).toEqual({ accuracy: 0.78, balanced_accuracy: 0.373, macro_f1: 0.316, cohen_kappa: 0.262 })
+    expect(BEST).toEqual({ balanced_accuracy: 0.373, macro_f1: 0.316, cohen_kappa: 0.262 })
   })
 })

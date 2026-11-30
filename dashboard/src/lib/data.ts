@@ -78,7 +78,8 @@ export async function fetchRollups(p: RollupParams): Promise<Rollup[]> {
 export async function fetchRecentScoredMessages(p: Pick<RollupParams, 'guild' | 'channels' | 'people'>, since: string): Promise<ScoredMessage[]> {
   const parts = [
     `guild_id = ${q(p.guild)}`,
-    `created_at >= ${q(since)}`,
+    // PocketBase compares dates as text and stores them with a space, not ISO's "T".
+    `created_at >= ${q(since.replace('T', ' '))}`,
     'score_status = "scored"',
     'deleted_at = ""',
   ]
