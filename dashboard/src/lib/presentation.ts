@@ -31,8 +31,9 @@ export const MODELS: ModelRow[] = [
 
 /**
  * Kappa between our own labelers, the benchmark for the models. null shows "TBD": every label so
- * far has one labeler. Once several people label the same messages, set it from
- * `pixi run eval-kappa` and update the wording on the model slide to match the result.
+ * far has one labeler. Once several people label the same 214 test messages, set it to
+ * `human.mean_kappa` from `pixi run eval-agreement` and update the wording on both slides.
+ * Steps: .claude/skills/comparing-agreement/SKILL.md
  */
 export const TEAM_AGREEMENT: number | null = null
 

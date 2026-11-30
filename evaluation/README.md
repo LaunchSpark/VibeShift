@@ -46,6 +46,9 @@ messages are spaced far apart so you don't carry context between them.
    `pixi run label-consensus --window W` (gold over the shared prefix; ties go in
    `data/annotations/overrides_w<W>.json`), `pixi run eval-kappa --window W`, and
    `pixi run eval-report --window W`.
+6. `pixi run eval-agreement --window W` compares the labelers with each other and
+   with the models on the same messages. It reads labels from either labeling
+   workflow; add `--json` for scripts and agents.
 
 Labels made at different window sizes are kept separate. Once gold exists for
 two sizes, the report's "ctx-sensitive" column scores the messages whose label

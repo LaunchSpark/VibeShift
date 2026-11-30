@@ -92,6 +92,7 @@ pb = { cmd = "python scripts/pb_serve.py serve --http=127.0.0.1:8090 --dir=opera
 # real dataset lands. See evaluation/README.md for the handoff map.
 eval-export = "python -m evaluation.curation.export_from_pb"          # A & B
 eval-kappa = "python -m evaluation.annotation.reliability"            # A & B
+eval-agreement = "python -m evaluation.annotation.agreement"          # humans vs each other and vs models
 eval-tau = "python -m evaluation.annotation.tau_sweep"                # A & B / Lucas
 eval-laya = "python -m evaluation.models.laya.run"                    # Lucas
 eval-transformers = "python -m evaluation.models.transformers.run"    # C
