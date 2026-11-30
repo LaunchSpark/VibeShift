@@ -218,7 +218,8 @@ def main() -> None:
     gold_sets = [(w, g) for w, g in gold_sets if g]
     if not gold_sets:
         raise SystemExit(
-            f"no gold labels for the messages in messages.jsonl (split={args.split})."
+            f"no gold labels for the messages in messages.jsonl (split={args.split}). "
+            "Label, export, then run `pixi run label-consensus --window W`."
         )
 
     context_ids = io.context_sensitive_ids()

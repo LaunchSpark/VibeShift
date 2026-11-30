@@ -20,7 +20,7 @@ function dotFor(color: string) {
 }
 
 /** Y-axis ceiling: (max visible value + 5) rounded up to a multiple of 10, capped at 100. */
-function yMax(series: SeriesPoint[], visible: Label[], resolution: 'daily' | 'minute'): number {
+function yMax(series: SeriesPoint[], visible: readonly Label[], resolution: 'daily' | 'minute'): number {
   let max = 0
   for (const p of series) for (const l of visible) max = Math.max(max, p.values[l] ?? 0)
   if (resolution === 'minute') return Math.max(1, Math.ceil(max))
