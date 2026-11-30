@@ -6,12 +6,12 @@ export const LABELS = [
 export type Label = (typeof LABELS)[number]
 
 export const EMOTION_COLORS: Record<Label, string> = {
-  joy: '#4ade80',
-  sadness: '#60a5fa',
-  anger: '#a5b4fc',
-  fear: '#d9f99d',
-  disgust: '#2dd4bf',
-  surprise: '#fbbf24',
+  joy: '#FACC15',
+  sadness: '#3B82F6',
+  anger: '#EF4444',
+  fear: '#A855F7',
+  disgust: '#8A8F2A',
+  surprise: '#EC4899',
   neutral: '#a1a1aa',
 }
 
