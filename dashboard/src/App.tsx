@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
 import { ErrorAlert } from '@/components/app-alert'
@@ -12,6 +12,9 @@ import EmotionsPage from '@/pages/emotions'
 import BackfillPage from '@/pages/backfill'
 import LabelPage from '@/pages/label'
 import TryModelPage from '@/pages/try-model'
+
+// Lazy so reveal.js and its CSS only load with the deck.
+const PresentationPage = lazy(() => import('@/pages/presentation'))
 
 function Layout() {
   const [filters] = useFilters()
@@ -63,6 +66,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Outside Layout: full screen, no sidebar, and no PocketBase needed. */}
+        <Route path="presentation" element={<Suspense fallback={null}><PresentationPage /></Suspense>} />
         <Route element={<Layout />}>
           <Route index element={<EmotionsPage />} />
           <Route path="backfill" element={<BackfillPage />} />
