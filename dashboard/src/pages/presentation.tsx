@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EMOTION_COLORS, LABELS, labelName } from '@/lib/emotions'
-import { BEST, DEMO_MODEL, METRICS, MODELS } from '@/lib/presentation'
+import { BEST, DEMO_MODEL, METRICS, MODELS, TEAM_AGREEMENT } from '@/lib/presentation'
 import { cn } from '@/lib/utils'
 
 const TEAM = 'Lucas Starkey · Trigg Lampkins · Trey Gannod · Braylon Trail · Isaiah Chastain'
@@ -20,10 +20,10 @@ const DEFINITIONS = [
 ]
 
 const METRIC_DEFINITIONS = [
-  ['Accuracy', 'How often the model is right. Common labels dominate.'],
   ['Balanced accuracy', 'Share of each emotion found, averaged so all seven count equally.'],
   ['Macro-F1', 'Balances false alarms and misses, averaged across all seven.'],
   ["Cohen's kappa", 'Agreement with the human labels beyond chance. 0 means chance.'],
+  ['Team agreement', 'Kappa between our own labels: the benchmark for the models. Not measured yet.'],
 ]
 
 const USES = [
@@ -105,6 +105,14 @@ function ModelTable() {
                 ))}
               </TableRow>
             ))}
+            <TableRow>
+              <TableCell className="py-1.5">Our team's agreement</TableCell>
+              {METRICS.map(({ key }) => (
+                <TableCell key={key} className="py-1.5 text-right font-mono text-muted-foreground">
+                  {key !== 'cohen_kappa' ? '—' : TEAM_AGREEMENT === null ? <Badge variant="outline">TBD</Badge> : TEAM_AGREEMENT.toFixed(3)}
+                </TableCell>
+              ))}
+            </TableRow>
           </TableBody>
         </Table>
       </CardContent>
@@ -183,13 +191,13 @@ export default function PresentationPage() {
 
             <Slide className="gap-3">
               <Heading
-                title="Laya finds emotions the baselines miss"
-                subtitle="78% of the test messages are neutral, so accuracy alone rewards guessing neutral."
+                title="Laya leads every baseline"
+                subtitle="People disagree about emotion too. We expect Laya to compare well with our team's own agreement, once we measure it."
               />
               <ModelTable />
               <p className="text-sm text-muted-foreground">
-                Bold = best. Early result: 214 messages, one annotator, only 3 anger and 1 fear. Trained models
-                (all but Laya and always-neutral) also learned from Laya-generated labels.
+                Bold = best model. Early result: 214 messages (78% neutral), one annotator, only 3 anger and 1 fear.
+                Trained models (all but Laya and always-neutral) also learned from Laya-generated labels.
               </p>
             </Slide>
 

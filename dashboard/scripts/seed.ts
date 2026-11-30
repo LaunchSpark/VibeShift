@@ -5,6 +5,8 @@ import { LABELS } from '../src/lib/emotions'
 const PB_URL = process.env.PB_URL ?? 'http://127.0.0.1:8090'
 const GUILD_ID = '100000000000000001'
 const DAYS = 120
+// Days before today that also get scored messages: the minute chart's 7-day range spans 8 UTC dates.
+const MESSAGE_DAYS = 7
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false)
 
@@ -66,6 +68,32 @@ const dayStr = (daysAgo: number) => {
   return d.toISOString().slice(0, 10)
 }
 
+// Separate PRNG, so adding messages leaves the older history unchanged.
+const msgRand = prng(20261130)
+
+/** Pick a label in proportion to p, then swap it with the top score so it's also the prediction. */
+function samplePrediction(p: number[]): { k: number; p: number[] } {
+  let r = msgRand()
+  let k = p.findIndex((x) => (r -= x) < 0)
+  if (k < 0) k = p.length - 1
+  const top = p.indexOf(Math.max(...p))
+  const out = [...p]
+  ;[out[k], out[top]] = [out[top], out[k]]
+  return { k, p: out }
+}
+
+// Three conversations per channel per day, as fractions of the day, so messages cluster.
+const bursts = Array.from({ length: MESSAGE_DAYS + 1 }, () =>
+  channels.map(() => Array.from({ length: 3 }, () => msgRand())))
+
+/** A time in one of the day's conversations; today's are squeezed into the time elapsed so far. */
+function messageTime(ago: number, ci: number, now: number): number {
+  const start = Date.parse(`${dayStr(ago)}T00:00:00Z`)
+  const span = Math.min(86400000, now - start)
+  const burst = bursts[ago][ci][Math.floor(msgRand() * 3)]
+  return Math.floor(start + Math.min(span - 1, burst * span + msgRand() * 6 * 60000))
+}
+
 async function inChunks<T>(items: T[], fn: (t: T) => Promise<unknown>, size = 25) {
   for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn))
 }
@@ -84,7 +112,9 @@ async function main() {
     pb.collection('channels').create({ ...c, newest_fetched_id: '', oldest_fetched_id: '' }))
   await inChunks(members, (m) => pb.collection('members').create(m))
 
+  const now = Date.now()
   const rollups: object[] = []
+  const scored: object[] = []
   channels.forEach((ch, ci) =>
     members.forEach((m, mi) => {
       for (let ago = DAYS - 1; ago >= 0; ago--) {
@@ -99,7 +129,21 @@ async function main() {
         for (let n = 0; n < count; n++) {
           const noisy = p.map((x) => x * (0.7 + rand() * 0.6))
           const s = noisy.reduce((a, b) => a + b, 0)
-          noisy.forEach((x, k) => (sums[k] += x / s))
+          let dist = noisy.map((x) => x / s)
+          if (ago <= MESSAGE_DAYS) {
+            const pick = samplePrediction(dist)
+            dist = pick.p
+            const id = (500000000000000001n + BigInt(scored.length) * 1000003n).toString()
+            scored.push({
+              message_id: id, guild_id: GUILD_ID, channel_id: ch.channel_id, author_id: m.author_id,
+              created_at: new Date(messageTime(ago, ci, now)).toISOString(), reply_to_id: '',
+              content: `Seed scored message ${scored.length + 1}`, day: dayStr(ago), priority_key: id.padStart(20, '0'),
+              score_status: 'scored', emotion: LABELS[pick.k], confidence: dist[pick.k],
+              probabilities: Object.fromEntries(LABELS.map((l, k) => [l, dist[k]])),
+              model_id: 'seed', rollup_applied: true, // already counted in the rollup below
+            })
+          }
+          dist.forEach((x, k) => (sums[k] += x))
         }
         const prob_sums: Record<string, number> = {}
         LABELS.forEach((l, k) => (prob_sums[l] = Number(sums[k].toFixed(6))))
@@ -107,6 +151,8 @@ async function main() {
       }
     }))
   await inChunks(rollups, (r) => pb.collection('daily_rollups').create(r), 40)
+
+  await inChunks(scored, (r) => pb.collection('messages').create(r), 40)
 
   const iso = (ms: number) => new Date(ms).toISOString()
   await pb.collection('backfill_jobs').create({ guild_id: GUILD_ID, origin: 'extend', target: iso(Date.now() - DAYS * 86400000), status: 'done', scanned: 18432, error: '' })
@@ -128,7 +174,7 @@ async function main() {
   })
   await inChunks(msgs, (m) => pb.collection('messages').create(m))
 
-  console.log(`seeded: ${channels.length} channels, ${members.length} members, ${rollups.length} rollups, 3 jobs, ${msgs.length} messages`)
+  console.log(`seeded: ${channels.length} channels, ${members.length} members, ${rollups.length} rollups, 3 jobs, ${scored.length} scored and ${msgs.length} pending messages`)
 }
 
 main().catch((e) => { console.error(e?.response ?? e); process.exit(1) })
