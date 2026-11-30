@@ -82,7 +82,7 @@ async def test_failed_chunk_marks_failed_and_continues(store):
         await store.insert_pending(msg(i))
 
     def fn(texts):
-        if "m2" in texts:
+        if any(t.endswith("TARGET MESSAGE: m2") for t in texts):
             raise RuntimeError("boom")
         return [Score("joy", {"joy": 1.0}, 1.0) for _ in texts]
 

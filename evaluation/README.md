@@ -23,6 +23,13 @@ valid prediction file is picked up automatically by `eval-report`.
 
 ## Labeling workflow
 
+For the current dashboard labeling workflow, follow the **Labeler quick start**
+in the repository [README](../README.md). It reads CSV files directly from
+`data/`, lets the labeler choose the dataset, and saves annotations under
+`data/annotations/labels/` without PocketBase. The PocketBase steps below are
+the older research-pipeline workflow and are only needed for that importer,
+consensus, and evaluation path.
+
 Labels are made on a **sliding window**: you see the last *W* messages of a
 conversation and label only the last one. Everyone walks the **same seeded
 queue**, so anyone's first 500 are the same 500 messages, and windows that share
@@ -63,6 +70,34 @@ pixi run eval-notebook     # interactive explorer (below)
 
 Stubs print a loud warning and emit a uniform distribution so the plumbing is
 testable before the real models land.
+
+## Supplied W=5 human-label comparison
+
+For the separately supplied one-annotator W=5 labels, use the dedicated run
+that aligns predictions by message ID, uses a deterministic conversation-grouped
+80/20 split, calibrates each model's neutral threshold on train/calibration data,
+and reports metrics on the same held-out conversations. This run sends each model
+the target message and up to four preceding messages. It does not write to the
+shared W=1/W=4 consensus files or prediction contracts.
+
+```powershell
+pixi run eval-w5-compare --models distilroberta,laya,nrc_emolex,local_llm
+```
+
+`local_llm` is the open-weight Qwen2.5-0.5B-Instruct model and runs without an API
+key. The full report and per-model predictions, tau sweeps, classification tables,
+and confusion matrices are written to `evaluation/results/human_labeled_w5/`.
+Model weights and the licensed EmoLex word list are stored locally and ignored by
+Git. See [`HUMAN_W5_EXPERIMENT.md`](HUMAN_W5_EXPERIMENT.md) for methodology,
+commands, metrics, and limitations.
+
+## NRC EmoLex (Teammate D)
+
+EmoLex is available only under non-commercial research/educational terms and may
+not be redistributed. Obtain the archive from the [official NRC EmoLex
+page](https://saifmohammad.com/WebPages/NRC-Emotion-Lexicon.htm), then follow
+[`models/nrc_lexicon/README.md`](models/nrc_lexicon/README.md) to install the
+text file locally. The local archive and extracted lexicon are gitignored.
 
 ## Interactive explorer
 

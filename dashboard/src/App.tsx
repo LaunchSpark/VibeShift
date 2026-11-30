@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
 import { ErrorAlert } from '@/components/app-alert'
@@ -11,6 +11,10 @@ import type { ShellContext } from '@/lib/shell'
 import EmotionsPage from '@/pages/emotions'
 import BackfillPage from '@/pages/backfill'
 import LabelPage from '@/pages/label'
+import TryModelPage from '@/pages/try-model'
+
+// Lazy so reveal.js and its CSS only load with the deck.
+const PresentationPage = lazy(() => import('@/pages/presentation'))
 
 function Layout() {
   const [filters] = useFilters()
@@ -33,14 +37,16 @@ function Layout() {
           <span className="text-sm font-medium">{guild?.name ?? 'VibeShift'}</span>
         </header>
         <div className="mx-auto w-full max-w-6xl min-w-0 p-4 md:p-8">
-          {error ? (
+          {pathname === '/label' || pathname === '/try-model' ? (
+            <Outlet context={{ guilds: guilds ?? [], guild } satisfies ShellContext} />
+          ) : error ? (
             <ErrorAlert title="Could not load guilds" message={error} />
           ) : guilds === null ? (
             <div className="flex flex-col gap-4">
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-96 w-full" />
             </div>
-          ) : guild || pathname === '/label' ? (
+          ) : guild ? (
             <Outlet context={{ guilds, guild } satisfies ShellContext} />
           ) : (
             <Empty className="border">
@@ -60,10 +66,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Outside Layout: full screen, no sidebar, and no PocketBase needed. */}
+        <Route path="presentation" element={<Suspense fallback={null}><PresentationPage /></Suspense>} />
         <Route element={<Layout />}>
           <Route index element={<EmotionsPage />} />
           <Route path="backfill" element={<BackfillPage />} />
           <Route path="label" element={<LabelPage />} />
+          <Route path="try-model" element={<TryModelPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
