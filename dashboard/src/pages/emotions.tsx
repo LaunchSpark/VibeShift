@@ -22,14 +22,16 @@ export default function EmotionsPage() {
 function EmotionsView({ gid, historyDepth }: { gid: string; historyDepth: string | null }) {
   const [filters, update] = useFilters()
   const [resolution, setResolution] = useState<'daily' | 'minute'>('daily')
+  const [minuteWindowDays, setMinuteWindowDays] = useState(3)
   const [minuteWindowEnd, setMinuteWindowEnd] = useState(() => Date.now())
   useEffect(() => {
-    if (resolution !== 'minute') return
+    // Keep the live window moving, but let a scrubbed historical window stay put.
+    if (resolution !== 'minute' || minuteWindowEnd < Date.now() - 60_000) return
     const timer = window.setInterval(() => {
       setMinuteWindowEnd(Date.now())
     }, 60_000)
     return () => window.clearInterval(timer)
-  }, [resolution])
+  }, [resolution, minuteWindowEnd])
   const { ma, emotions } = filters
   const peopleKey = filters.people.join(',')
   const channelsKey = filters.channels.join(',')
@@ -66,8 +68,9 @@ function EmotionsView({ gid, historyDepth }: { gid: string; historyDepth: string
   const rows = waiting ? null : rollups.data
 
   const series = useMemo(() => (rows ? buildSeries(rows, from, to, ma) : []), [rows, from, to, ma])
-  const minuteSince = new Date(Math.floor(minuteWindowEnd / 60_000) * 60_000 - (24 * 60 - 1) * 60_000).toISOString()
-  const minuteKey = `${gid}|${resolution}|${minuteSince}|${minuteWindowEnd}|${peopleKey}|${channelsKey}`
+  const minuteCount = minuteWindowDays * 24 * 60
+  const minuteSince = new Date(Math.floor(minuteWindowEnd / 60_000) * 60_000 - (minuteCount - 1) * 60_000).toISOString()
+  const minuteKey = `${gid}|${resolution}|${minuteSince}|${minuteWindowEnd}|${minuteWindowDays}|${peopleKey}|${channelsKey}`
   const minuteMessages = useFetched(minuteKey, () => resolution === 'minute'
     ? fetchRecentScoredMessages({
         guild: gid,
@@ -77,8 +80,8 @@ function EmotionsView({ gid, historyDepth }: { gid: string; historyDepth: string
     : Promise.resolve([]),
   )
   const minuteSeries = useMemo(
-    () => minuteMessages.data ? buildMinuteSeries(minuteMessages.data, minuteWindowEnd) : [],
-    [minuteMessages.data, minuteWindowEnd],
+    () => minuteMessages.data ? buildMinuteSeries(minuteMessages.data, minuteWindowEnd, minuteWindowDays) : [],
+    [minuteMessages.data, minuteWindowEnd, minuteWindowDays],
   )
   // Rank over the visible window only, not the moving-average lookback padding.
   const top = useMemo(
@@ -127,6 +130,10 @@ function EmotionsView({ gid, historyDepth }: { gid: string; historyDepth: string
             onChange={(next) => update({ emotions: next })}
             resolution={resolution}
             onResolutionChange={setResolution}
+            minuteWindowEnd={minuteWindowEnd}
+            onMinuteWindowEndChange={setMinuteWindowEnd}
+            minuteWindowDays={minuteWindowDays}
+            onMinuteWindowDaysChange={setMinuteWindowDays}
           />
           <section className="flex flex-col gap-3" aria-labelledby="lifetime-emotion-heading">
             <h2 id="lifetime-emotion-heading" className="text-2xl font-light">Percentage Of Emotions Over Server Life</h2>

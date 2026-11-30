@@ -54,11 +54,12 @@ export function buildSeries(rows: Rollup[], from: string, to: string, window: nu
   return out
 }
 
-/** Average scored probabilities into 1,440 one-minute buckets, including the current minute. */
-export function buildMinuteSeries(rows: MinuteMessage[], now = Date.now()): SeriesPoint[] {
+/** Count scored messages into one-minute buckets for the selected number of days. */
+export function buildMinuteSeries(rows: MinuteMessage[], now = Date.now(), days = 1): SeriesPoint[] {
   const minuteMs = 60_000
+  const minuteCount = Math.max(1, Math.floor(days * 24 * 60))
   const currentMinute = Math.floor(now / minuteMs) * minuteMs
-  const start = currentMinute - (24 * 60 - 1) * minuteMs
+  const start = currentMinute - (minuteCount - 1) * minuteMs
   const buckets = new Map<number, { count: number; sums: Partial<Record<Label, number>> }>()
   for (const row of rows) {
     const timestamp = Date.parse(row.created_at)
@@ -70,7 +71,7 @@ export function buildMinuteSeries(rows: MinuteMessage[], now = Date.now()): Seri
     buckets.set(minute, bucket)
   }
 
-  return Array.from({ length: 24 * 60 }, (_, i) => {
+  return Array.from({ length: minuteCount }, (_, i) => {
     const minute = start + i * minuteMs
     const bucket = buckets.get(minute)
     const values = {} as Record<Label, number | null>
