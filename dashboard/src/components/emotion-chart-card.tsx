@@ -9,6 +9,9 @@ import type { SeriesPoint } from '@/lib/series'
 
 const LAST_HINT = 'At least one emotion must stay visible'
 const MONO = 'var(--font-mono)'
+const MINUTE_MS = 60_000
+const DAY_MS = 24 * 60 * MINUTE_MS
+const SCRUB_DAYS = 7
 
 function dotFor(color: string) {
   // Hollow circle in the line color; skip null points.
@@ -27,17 +30,20 @@ function yMax(series: SeriesPoint[], visible: Label[], resolution: 'daily' | 'mi
   return Math.min(100, Math.ceil((max + 5) / 10) * 10)
 }
 
-function subtitle(days: number, ma: number, resolution: 'daily' | 'minute'): string {
-  if (resolution === 'minute') return 'Last 24 hours · messages per emotion, counted by minute'
+function subtitle(days: number, ma: number, resolution: 'daily' | 'minute', minuteWindowDays: number): string {
+  if (resolution === 'minute') {
+    const span = minuteWindowDays === 1 ? 'Last 24 hours' : `Last ${minuteWindowDays} days`
+    return `${span} · messages per emotion, counted by minute`
+  }
   const span = `Last ${days} ${days === 1 ? 'day' : 'days'}`
   return ma === 1 ? `${span} · daily probability scores` : `${span} · ${ma}-day moving average of probability scores`
 }
 
-function Header({ days, ma, resolution }: { days: number; ma: number; resolution: 'daily' | 'minute' }) {
+function Header({ days, ma, resolution, minuteWindowDays }: { days: number; ma: number; resolution: 'daily' | 'minute'; minuteWindowDays: number }) {
   return (
     <CardHeader>
       <CardTitle className="text-3xl font-light">Emotion Prevalence History</CardTitle>
-      <CardDescription>{subtitle(days, ma, resolution)}</CardDescription>
+      <CardDescription>{subtitle(days, ma, resolution, minuteWindowDays)}</CardDescription>
     </CardHeader>
   )
 }
@@ -45,7 +51,7 @@ function Header({ days, ma, resolution }: { days: number; ma: number; resolution
 export function EmotionChartCardSkeleton({ days, ma }: { days: number; ma: number }) {
   return (
     <Card>
-      <Header days={days} ma={ma} resolution="daily" />
+      <Header days={days} ma={ma} resolution="daily" minuteWindowDays={1} />
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 4 }, (_, i) => (
@@ -66,6 +72,10 @@ export function EmotionChartCard({
   onChange,
   resolution,
   onResolutionChange,
+  minuteWindowEnd,
+  onMinuteWindowEndChange,
+  minuteWindowDays,
+  onMinuteWindowDaysChange,
 }: {
   series: SeriesPoint[]
   days: number
@@ -75,6 +85,10 @@ export function EmotionChartCard({
   onChange: (labels: Label[]) => void
   resolution: 'daily' | 'minute'
   onResolutionChange: (resolution: 'daily' | 'minute') => void
+  minuteWindowEnd: number
+  onMinuteWindowEndChange: (end: number) => void
+  minuteWindowDays: number
+  onMinuteWindowDaysChange: (days: number) => void
 }) {
   const config = Object.fromEntries(
     LABELS.map((l) => [l, { label: labelName(l), color: EMOTION_COLORS[l] }]),
@@ -85,12 +99,13 @@ export function EmotionChartCard({
     ? !series.some((p) => p.count > 0)
     : !visible.some((l) => series.some((p) => p.values[l] !== null))
   const last = data.length - 1
-  const ticks = data.filter((_, i) => resolution === 'minute' ? i % 120 === 0 : (last - i) % 4 === 0).map((d) => d.day)
+  const minuteTickEvery = Math.max(1, Math.ceil(data.length / 12))
+  const ticks = data.filter((_, i) => resolution === 'minute' ? i % minuteTickEvery === 0 : (last - i) % 4 === 0).map((d) => d.day)
   const top = yMax(series, chartLabels, resolution)
 
   return (
     <Card>
-      <Header days={days} ma={ma} resolution={resolution} />
+      <Header days={days} ma={ma} resolution={resolution} minuteWindowDays={minuteWindowDays} />
       <CardContent className="flex flex-col gap-4">
         <ToggleGroup
           type="single"
@@ -103,6 +118,56 @@ export function EmotionChartCard({
           <ToggleGroupItem value="daily" className="h-8 px-3">Daily</ToggleGroupItem>
           <ToggleGroupItem value="minute" className="h-8 px-3">Minute by minute</ToggleGroupItem>
         </ToggleGroup>
+        {resolution === 'minute' && (() => {
+          const latest = Date.now()
+          const earliest = latest - (SCRUB_DAYS - minuteWindowDays) * DAY_MS
+          const windowStart = new Date(minuteWindowEnd - minuteWindowDays * DAY_MS + MINUTE_MS)
+          const windowEnd = new Date(minuteWindowEnd)
+          const format = (date: Date) => date.toLocaleString([], {
+            weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+          })
+          return (
+            <div className="flex flex-col gap-1.5" aria-label="Minute chart time range">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={String(minuteWindowDays)}
+                  onValueChange={(value) => {
+                    const next = Number(value)
+                    if (next === 1 || next === 3 || next === 7) {
+                      const latestWindowEnd = Date.now() - (SCRUB_DAYS - next) * DAY_MS
+                      onMinuteWindowEndChange(Math.max(minuteWindowEnd, latestWindowEnd))
+                      onMinuteWindowDaysChange(next)
+                    }
+                  }}
+                  aria-label="Minute chart range length"
+                  className="w-fit"
+                >
+                  <ToggleGroupItem value="1" className="h-8 px-3">24 hours</ToggleGroupItem>
+                  <ToggleGroupItem value="3" className="h-8 px-3">3 days</ToggleGroupItem>
+                  <ToggleGroupItem value="7" className="h-8 px-3">7 days</ToggleGroupItem>
+                </ToggleGroup>
+                <span className="text-xs text-muted-foreground">{format(windowStart)} – {format(windowEnd)}</span>
+              </div>
+              <input
+                aria-label={`Scrub the ${minuteWindowDays}-day chart window across the last 7 days`}
+                type="range"
+                min={earliest}
+                max={latest}
+                step={15 * MINUTE_MS}
+                value={Math.min(minuteWindowEnd, latest)}
+                onChange={(event) => onMinuteWindowEndChange(Number(event.currentTarget.value))}
+                disabled={minuteWindowDays === SCRUB_DAYS}
+                className="h-2 w-full cursor-pointer accent-primary"
+              />
+              <div className="flex justify-between text-[11px] text-muted-foreground">
+                <span>{minuteWindowDays === SCRUB_DAYS ? '7-day range' : format(new Date(earliest - minuteWindowDays * DAY_MS + MINUTE_MS))}</span>
+                <span>Now</span>
+              </div>
+            </div>
+          )
+        })()}
         {resolution === 'daily' && <ToggleGroup
           type="multiple"
           variant="outline"
@@ -164,7 +229,9 @@ export function EmotionChartCard({
                   axisLine={false}
                   tickMargin={8}
                   tickFormatter={(d: string) => resolution === 'minute'
-                    ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    ? new Date(d).toLocaleString([], minuteWindowDays > 1
+                      ? { weekday: 'short', hour: 'numeric' }
+                      : { hour: '2-digit', minute: '2-digit' })
                     : d.slice(5)}
                   tick={{ fontFamily: MONO, fontSize: 12 }}
                 />
@@ -222,7 +289,9 @@ export function EmotionChartCard({
                   stroke="var(--primary)"
                   fill="var(--background)"
                   tickFormatter={(d: string) => resolution === 'minute'
-                    ? new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    ? new Date(d).toLocaleString([], minuteWindowDays > 1
+                      ? { weekday: 'short', hour: 'numeric' }
+                      : { hour: '2-digit', minute: '2-digit' })
                     : d.slice(5)}
                 />
               </LineChart>
