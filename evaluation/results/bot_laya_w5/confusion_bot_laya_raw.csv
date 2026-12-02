@@ -1,0 +1,8 @@
+human_label,pred_joy,pred_sadness,pred_anger,pred_fear,pred_disgust,pred_surprise,pred_neutral
+joy,11,0,1,0,0,0,3
+sadness,0,3,1,0,0,0,5
+anger,0,0,1,0,0,1,1
+fear,0,0,0,0,0,0,1
+disgust,1,0,1,0,0,1,3
+surprise,1,0,0,0,0,7,5
+neutral,35,1,7,0,0,2,122

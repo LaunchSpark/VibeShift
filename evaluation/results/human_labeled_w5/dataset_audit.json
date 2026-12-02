@@ -1,0 +1,71 @@
+{
+  "experiment": "human_labeled_w5",
+  "human_label_file": "human_labeled_dataset\\discord_messages_braylon-trail_w5.jsonl",
+  "message_file": "evaluation\\data\\messages.jsonl",
+  "human_label_sha256": "28d2f72557ac2af3bae45b46e23022066774ec07950773b6d7e51821beeb20cd",
+  "message_file_sha256": "6e386dd695eae1bea69cc6160da769646cba534b86e599fc8e94beac1ea92bdb",
+  "model_id": "j-hartmann/emotion-english-distilroberta-base",
+  "model_revision": null,
+  "window_size": 5,
+  "human_labelers": [
+    "braylon-trail"
+  ],
+  "n_labelers": 1,
+  "n_labeled": 1127,
+  "n_message_rows": 7300,
+  "n_unlabeled_messages_excluded": 6173,
+  "n_conversations": 51,
+  "all_label_counts": {
+    "joy": 74,
+    "sadness": 46,
+    "anger": 36,
+    "fear": 9,
+    "disgust": 25,
+    "surprise": 60,
+    "neutral": 877
+  },
+  "split_method": "first fold of StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=4240)",
+  "seed": 4240,
+  "partitions": {
+    "train": {
+      "n": 913,
+      "conversations": 41,
+      "labels": {
+        "joy": 59,
+        "sadness": 37,
+        "anger": 33,
+        "fear": 8,
+        "disgust": 19,
+        "surprise": 47,
+        "neutral": 710
+      },
+      "neutral_ratio": 0.7776560788608982
+    },
+    "test": {
+      "n": 214,
+      "conversations": 10,
+      "labels": {
+        "joy": 15,
+        "sadness": 9,
+        "anger": 3,
+        "fear": 1,
+        "disgust": 6,
+        "surprise": 13,
+        "neutral": 167
+      },
+      "neutral_ratio": 0.780373831775701
+    }
+  },
+  "input_handling": {
+    "incomplete_human_windows": "Included as annotated; at conversation starts the existing queue supplies fewer than five messages.",
+    "model_input": "Target plus up to four preceding messages from preceding_25; target explicitly marked.",
+    "invalid_records": "Fail fast with row/id context; do not silently discard malformed rows or invalid labels.",
+    "missing_human_labels": "Messages without a row in the supplied human label file are excluded and counted above.",
+    "conversation_boundaries": "Use precomputed message rows and group by conversation_key; no context is joined across conversations."
+  },
+  "known_limitations": [
+    "Human ground truth is from one annotator, so inter-annotator agreement cannot be estimated.",
+    "The supplied label file contains W=5 annotations; this experiment intentionally differs from GitHub issue #9's W=1/W=4 consensus plan.",
+    "The holdout is only about one fifth of 51 labeled conversations; rare-class estimates and their confidence intervals are uncertain."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "model_id": "j-hartmann/emotion-english-distilroberta-base",
+  "resolved_revision": "0e1cd914e3d46199ed785853e12b57304e04178b",
+  "requested_revision": "main at run time",
+  "batch_size": 8,
+  "max_length": 512,
+  "input": "target plus up to four preceding messages; target marked; tokenizer truncates at max_length",
+  "n_predictions": 1127,
+  "prediction_sha256": "5a3f8265554bd0aa8496f86e7cd0772ce4bae9c8090b6c4aa9c40db1e09f25e2"
+}
