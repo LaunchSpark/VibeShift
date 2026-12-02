@@ -74,7 +74,7 @@ function ModelTable() {
   return (
     <Card className="py-2">
       <CardContent>
-        <Table className="text-base">
+        <Table className="text-sm">
           <TableHeader>
             <TableRow>
               <TableHead>Model</TableHead>
@@ -86,7 +86,7 @@ function ModelTable() {
           <TableBody>
             {MODELS.map(({ id, name, scores }) => (
               <TableRow key={id} data-state={id === DEMO_MODEL ? 'selected' : undefined}>
-                <TableCell className="py-1.5">
+                <TableCell className="py-1">
                   <span className="flex items-center gap-2">
                     {name}
                     {id === DEMO_MODEL && <Badge>In the demo</Badge>}
@@ -96,7 +96,7 @@ function ModelTable() {
                   <TableCell
                     key={key}
                     className={cn(
-                      'py-1.5 text-right font-mono',
+                      'py-1 text-right font-mono',
                       scores[key] === BEST[key] ? 'font-bold' : 'text-muted-foreground',
                     )}
                   >
@@ -106,9 +106,9 @@ function ModelTable() {
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="py-1.5">Our team's agreement</TableCell>
+              <TableCell className="py-1">Our team's agreement</TableCell>
               {METRICS.map(({ key }) => (
-                <TableCell key={key} className="py-1.5 text-right font-mono text-muted-foreground">
+                <TableCell key={key} className="py-1 text-right font-mono text-muted-foreground">
                   {key !== 'cohen_kappa' ? '—' : TEAM_AGREEMENT === null ? <Badge variant="outline">TBD</Badge> : TEAM_AGREEMENT.toFixed(3)}
                 </TableCell>
               ))}

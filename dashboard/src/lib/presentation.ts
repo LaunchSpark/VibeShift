@@ -22,6 +22,8 @@ export const MODELS: ModelRow[] = [
   row('laya', 'Laya', 0.373, 0.316, 0.262),
   row('laya-1', 'Laya + 1 epoch', 0.331, 0.305, 0.228),
   row('laya-4', 'Laya + 4 epochs', 0.322, 0.275, 0.171),
+  row('distilroberta', 'DistilRoBERTa-Emotion', 0.206, 0.202, 0.09),
+  row('local_llm', 'Zero-shot LLM', 0.177, 0.178, 0.083),
   row('semantic', 'Semantic space', 0.138, 0.133, 0.045),
   row('svm', 'Linear SVM', 0.141, 0.124, -0.01),
   row('logreg', 'Logistic regression', 0.143, 0.125, 0),
