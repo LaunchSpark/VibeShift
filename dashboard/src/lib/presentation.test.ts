@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import combined from '../../../evaluation/results/combined_w5_20261126/metrics.json'
 import retrained from '../../../evaluation/results/combined_w5_20261126_laya_retrained/metrics.json'
 import humanW5 from '../../../evaluation/results/human_labeled_w5/model_comparison.json'
-import { BEST, METRICS, MODELS, type Scores } from './presentation'
+import stats from '../../../evaluation/results/presentation_w5/stats.json'
+import { LABELS } from './emotions'
+import {
+  AGREEMENT, BEST, LABELED, LATENCY, LAYA_ERRORS, LAYA_F1, METRICS, MODELS, TEST, type Scores,
+} from './presentation'
 
 const c = combined.results
 const laya = c.pretrained_bot_laya.human_only.test
@@ -20,16 +24,57 @@ const SOURCES: Record<string, Scores & { n: number }> = {
   neutral: laya.majority_class_baseline,
 }
 
+/** Within rounding to `digits` decimals. */
+const near = (shown: number, actual: number, digits = 3) =>
+  expect(Math.abs(shown - actual)).toBeLessThanOrEqual(0.5 * 10 ** -digits + 1e-9)
+
 describe('presentation scores', () => {
   it('covers every source once', () => {
     expect(MODELS.map((m) => m.id).sort()).toEqual(Object.keys(SOURCES).sort())
   })
   it.each(MODELS)('$name matches the evaluation results', ({ id, scores }) => {
     expect(SOURCES[id].n).toBe(214)
-    // Within rounding to three decimals.
-    for (const { key } of METRICS) expect(Math.abs(scores[key] - SOURCES[id][key])).toBeLessThanOrEqual(0.0005001)
+    for (const { key } of METRICS) near(scores[key], SOURCES[id][key])
   })
   it('marks the highest score per metric', () => {
     expect(BEST).toEqual({ balanced_accuracy: 0.373, macro_f1: 0.316, cohen_kappa: 0.262 })
+  })
+})
+
+describe('presentation stats', () => {
+  it('shows the labeled set', () => {
+    expect(LABELED.messages).toBe(stats.braylon_labels.n)
+    expect(LABELED.conversations).toBe(stats.braylon_labels.conversations)
+    expect(LABELED.counts).toEqual(stats.braylon_labels.counts)
+    expect(Object.keys(LABELED.counts)).toEqual([...LABELS])
+  })
+  it('shows the test set', () => {
+    expect(TEST.messages).toBe(stats.test.n)
+    expect(TEST.conversations).toBe(stats.laya_macro_f1.groups)
+    near(TEST.neutralPct, (100 * stats.test.counts.neutral) / stats.test.n, 0)
+  })
+  it("shows Laya's interval and errors", () => {
+    near(LAYA_F1.value, stats.laya_macro_f1.value)
+    near(LAYA_F1.low, stats.laya_macro_f1.low_95)
+    near(LAYA_F1.high, stats.laya_macro_f1.high_95)
+    expect(LAYA_ERRORS.total).toBe(stats.laya_errors.n)
+    expect(Object.fromEntries(LAYA_ERRORS.categories.map((e) => [e.id, e.count]))).toEqual(stats.laya_errors.categories)
+  })
+  it('shows measured latency', () => {
+    const measured: Record<string, number> = stats.latency_ms
+    expect(LATENCY.map((l) => l.id).sort()).toEqual(Object.keys(measured).sort())
+    for (const { id, ms } of LATENCY) near(ms, measured[id], ms < 1 ? 2 : 0)
+  })
+  it('shows agreement', () => {
+    const a = stats.agreement
+    expect(AGREEMENT.messages).toBe(a.human.n)
+    near(AGREEMENT.people.kappa, a.human.mean_kappa)
+    near(AGREEMENT.people.percent, a.human.pairs[0].percent, 0)
+    expect(AGREEMENT.models.map((m) => m.id).sort()).toEqual(a.models.map((m) => m.model).sort())
+    for (const m of AGREEMENT.models) {
+      const actual = a.models.find((x) => x.model === m.id)!
+      expect(actual.n).toBe(a.human.n)
+      near(m.kappa, actual.mean_kappa)
+    }
   })
 })

@@ -1,0 +1,115 @@
+{
+  "braylon_labels": {
+    "n": 1127,
+    "conversations": 51,
+    "counts": {
+      "joy": 74,
+      "sadness": 46,
+      "anger": 36,
+      "fear": 9,
+      "disgust": 25,
+      "surprise": 60,
+      "neutral": 877
+    }
+  },
+  "test": {
+    "n": 214,
+    "counts": {
+      "joy": 15,
+      "sadness": 9,
+      "anger": 3,
+      "fear": 1,
+      "disgust": 6,
+      "surprise": 13,
+      "neutral": 167
+    }
+  },
+  "laya_macro_f1": {
+    "value": 0.3157468559149232,
+    "low_95": 0.26279559579483974,
+    "high_95": 0.367331057362462,
+    "unit": "conversation",
+    "groups": 10
+  },
+  "laya_errors": {
+    "n": 80,
+    "categories": {
+      "general semantic confusion": 41,
+      "short reply (<= 3 words)": 35,
+      "slang / emoji / shouting": 4
+    }
+  },
+  "latency_ms": {
+    "laya": 1476.2422789147158,
+    "distilroberta": 78.96487990654205,
+    "local_llm": 1447.0638273954723,
+    "nrc_emolex": 0.07159439748953854
+  },
+  "agreement": {
+    "labelers": {
+      "braylon-trail": 1127,
+      "trey": 516
+    },
+    "requested_ids": null,
+    "human": {
+      "n": 270,
+      "pairs": [
+        {
+          "a": "braylon-trail",
+          "b": "trey",
+          "kappa": 0.4032533741969706,
+          "percent": 72.22222222222223
+        }
+      ],
+      "mean_kappa": 0.4032533741969706,
+      "fleiss_kappa": 0.40139231712904805
+    },
+    "models": [
+      {
+        "model": "distilroberta",
+        "n": 270,
+        "kappa_by_labeler": {
+          "braylon-trail": 0.062325892359692436,
+          "trey": 0.06617135746440728
+        },
+        "mean_kappa": 0.06424862491204986,
+        "human_mean_kappa": 0.4032533741969706,
+        "difference": -0.33900474928492075
+      },
+      {
+        "model": "laya",
+        "n": 270,
+        "kappa_by_labeler": {
+          "braylon-trail": 0.1791637361889421,
+          "trey": 0.1809037202618553
+        },
+        "mean_kappa": 0.1800337282253987,
+        "human_mean_kappa": 0.4032533741969706,
+        "difference": -0.2232196459715719
+      },
+      {
+        "model": "local_llm",
+        "n": 270,
+        "kappa_by_labeler": {
+          "braylon-trail": -0.005900129515038266,
+          "trey": -0.034068328953272387
+        },
+        "mean_kappa": -0.019984229234155326,
+        "human_mean_kappa": 0.4032533741969706,
+        "difference": -0.42323760343112593
+      },
+      {
+        "model": "nrc_emolex",
+        "n": 270,
+        "kappa_by_labeler": {
+          "braylon-trail": 0.05355404089581306,
+          "trey": -0.03452383315796803
+        },
+        "mean_kappa": 0.009515103868922514,
+        "human_mean_kappa": 0.4032533741969706,
+        "difference": -0.3937382703280481
+      }
+    ],
+    "skipped_models": []
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: comparing-agreement
-description: Use when asked how much VibeShift's labelers or annotators agree, for inter-annotator agreement, inter-rater reliability, Cohen's or Fleiss' kappa, whether a model is as good as humans or the team, or to fill in the presentation's "Our team's agreement" TBD (TEAM_AGREEMENT).
+description: Use when asked how much VibeShift's labelers or annotators agree, for inter-annotator agreement, inter-rater reliability, Cohen's or Fleiss' kappa, whether a model is as good as humans or the team, or to update the presentation's agreement slide (AGREEMENT).
 ---
 
 # Comparing Agreement
@@ -36,13 +36,15 @@ Report the kappa, number of messages (`n`), number of labelers, window size and 
 
 ## If it says "need labels from at least 2 labelers"
 
-Agreement can't be measured yet. Say so and leave the TBD in place. `consensus_w*.jsonl` can't replace the label files: the committed ones come from one labeler (`n_labelers` is 1).
+Agreement can't be measured yet. Say so. `consensus_w*.jsonl` can't replace the label files: the committed ones come from one labeler (`n_labelers` is 1).
 
-## Fill in the slide's TBD
+## Update the presentation
 
-The slide's model scores use 214 held-out W=5 messages. The repo doesn't list their IDs (`split.json` has only counts), so get the list from whoever ran `evaluation/train_combined_w5.py`.
+The deck's agreement slide uses the messages both labelers share, and each model's top label (tau 0). `evaluation/presentation_stats.py` runs this comparison with the bot's Laya and writes `evaluation/results/presentation_w5/stats.json`.
 
-1. Run with `--window 5 --ids FILE`. Continue only if `requested_ids` and `human.n` are both 214.
-2. Set `TEAM_AGREEMENT` in `dashboard/src/lib/presentation.ts` to `human.mean_kappa`.
-3. In `dashboard/src/pages/presentation.tsx`, replace "Not measured yet" and the "We expect Laya to compare well..." sentence with what the result shows, even if Laya does worse. Compare Laya using `models[].difference` from its predictions at the tau used for the slide (`selected_tau` in `evaluation/results/combined_w5_20261126/metrics.json`). The table's kappa uses only one annotator's labels. Without Laya's predictions, report the team's number without saying how Laya compares.
-4. Run `pixi run dash-test`.
+1. After label files change, rerun `pixi run python -m evaluation.presentation_stats`.
+2. Copy the new numbers into `AGREEMENT` in `dashboard/src/lib/presentation.ts`.
+3. Check the slide's wording in `dashboard/src/pages/presentation.tsx` still matches the result, even if Laya does worse.
+4. Run `pixi run dash-test`; it checks the deck against `stats.json`.
+
+For agreement on only the model table's 214 test messages, pass `--ids` with the `test` IDs from `evaluation/results/human_labeled_w5/split.jsonl` (the combined run uses the same split).
