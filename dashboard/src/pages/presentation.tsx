@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts'
 import Reveal from 'reveal.js'
 import 'reveal.js/reveal.css'
-import { Activity, ChevronRight, Filter, MessageSquareText } from 'lucide-react'
+import { ChevronRight, MessageSquareText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -28,12 +28,6 @@ const METRIC_DEFINITIONS = [
   ['Balanced accuracy', 'Share of each emotion found, averaged so all seven count equally.'],
   ['Macro-F1', 'Balances false alarms and misses, averaged across all seven.'],
   ["Cohen's kappa", 'Agreement beyond chance. 0 means chance, 1 means perfect.'],
-]
-
-const USES = [
-  { icon: Activity, title: 'See the shift', text: 'Track seven emotions across a server over time.' },
-  { icon: Filter, title: 'Narrow it down', text: 'Filter by channel or member to see where to look.' },
-  { icon: MessageSquareText, title: 'Try it live', text: 'Type a message and see a score for every emotion.' },
 ]
 
 const pct = (n: number, of: number) => `${Math.round((100 * n) / of)}%`
@@ -306,16 +300,14 @@ export default function PresentationPage() {
                 subtitle="Moderators can't read everything. VibeShift reads it and shows where the mood changes."
                 speaker="Lucas"
               />
-              <div className="flex items-stretch gap-1">
+              <div className="flex items-start gap-2">
                 {PIPELINE.map(([name, text], i) => (
-                  <div key={name} className="flex flex-1 items-center gap-1">
-                    <Card className="h-full flex-1 gap-2 py-4">
-                      <CardHeader className="px-4">
-                        <CardTitle className="text-lg">{name}</CardTitle>
-                        <CardDescription className="text-sm leading-snug">{text}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                    {i < PIPELINE.length - 1 && <ChevronRight className="size-5 shrink-0 text-muted-foreground" />}
+                  <div key={name} className="flex flex-1 items-start gap-2">
+                    <div className="flex flex-1 flex-col gap-1">
+                      <span className="text-xl font-medium">{name}</span>
+                      <span className="text-sm leading-snug text-muted-foreground">{text}</span>
+                    </div>
+                    {i < PIPELINE.length - 1 && <ChevronRight className="mt-1.5 size-5 shrink-0 text-muted-foreground" />}
                   </div>
                 ))}
               </div>
@@ -482,23 +474,10 @@ export default function PresentationPage() {
             {/* Lucas */}
             <Slide className="gap-6">
               <Heading title="So is it useful?" speaker="Lucas" />
-              <div className="grid grid-cols-3 gap-4">
-                {USES.map(({ icon: Icon, title, text }) => (
-                  <Card key={title}>
-                    <CardHeader>
-                      <Icon className="mb-2 size-7" />
-                      <CardTitle className="text-xl">{title}</CardTitle>
-                      <CardDescription className="text-base">{text}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-              <p className="text-2xl">
-                Yes, for knowing where to look. <span className="text-muted-foreground">People still make the call.</span>
-              </p>
-              <p className="text-base text-muted-foreground">
-                Limits: a small test set that's {TEST.neutralPct}% neutral, two labelers, and a model that agrees with
-                people less than they agree with each other.
+              <p className="text-5xl leading-tight font-light">
+                Yes, for knowing where to look.
+                <br />
+                <span className="text-muted-foreground">People still make the call.</span>
               </p>
               {/* Last slide, so the deck is done before switching to the live model. New tab keeps the deck's place. */}
               <Button asChild size="lg" className="h-11 w-fit px-5 text-base">
