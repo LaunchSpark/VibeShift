@@ -53,13 +53,16 @@ export const TEST = { messages: 214, conversations: 10, neutralPct: 78 }
 /** Laya's macro-F1 with a 95% interval from resampling whole test conversations. */
 export const LAYA_F1 = { value: 0.316, low: 0.263, high: 0.367 }
 
-/** Laya's wrong answers on the test set, sorted with Braylon's error categories. */
+/**
+ * Laya's wrong answers on the test set, sorted with Braylon's error categories. testMessages: all
+ * test messages in that category, right or wrong.
+ */
 export const LAYA_ERRORS = {
   total: 80,
   categories: [
-    { id: 'general semantic confusion', name: 'Misread the meaning', count: 41 },
-    { id: 'short reply (<= 3 words)', name: 'Short replies (3 words or fewer)', count: 35 },
-    { id: 'slang / emoji / shouting', name: 'Slang, emoji or all caps', count: 4 },
+    { id: 'general semantic confusion', name: 'Misread the meaning', count: 41, testMessages: 101 },
+    { id: 'short reply (<= 3 words)', name: 'Short replies (3 words or fewer)', count: 35, testMessages: 105 },
+    { id: 'slang / emoji / shouting', name: 'Slang, emoji or all caps', count: 4, testMessages: 8 },
   ],
 }
 
@@ -85,4 +88,40 @@ export const AGREEMENT = {
     { id: 'nrc_emolex', name: 'NRC lexicon', kappa: 0.01 },
     { id: 'local_llm', name: 'Zero-shot Qwen 0.5B', kappa: -0.02 },
   ],
+}
+
+/**
+ * The neutral cutoff τ: if Laya's strongest emotion scores below τ, the message counts as neutral.
+ * Curve: the bot's Laya on the 913 training messages, as [τ, % called neutral, macro-F1].
+ */
+export const TAU = {
+  messages: 913,
+  peopleNeutralPct: 78,
+  chosen: { tau: 0.73, macroF1: 0.25 },
+  best: { tau: 0.51, macroF1: 0.28 },
+  /** The model table's run picked its own τ the same way, on a calibration slice of its training data. */
+  tableTau: 0.66,
+  points: [
+    [0.00, 53.3, 0.266],
+    [0.05, 53.3, 0.266],
+    [0.10, 53.3, 0.266],
+    [0.15, 53.3, 0.266],
+    [0.20, 53.3, 0.266],
+    [0.25, 53.3, 0.266],
+    [0.30, 53.6, 0.267],
+    [0.35, 55.0, 0.271],
+    [0.40, 56.7, 0.267],
+    [0.45, 58.6, 0.271],
+    [0.50, 61.4, 0.277],
+    [0.55, 64.7, 0.270],
+    [0.60, 68.7, 0.264],
+    [0.65, 72.1, 0.267],
+    [0.70, 75.0, 0.256],
+    [0.75, 78.9, 0.254],
+    [0.80, 81.3, 0.254],
+    [0.85, 85.0, 0.256],
+    [0.90, 88.4, 0.242],
+    [0.95, 92.9, 0.233],
+    [1.00, 100.0, 0.125],
+  ] as [tau: number, neutralPct: number, macroF1: number][],
 }
