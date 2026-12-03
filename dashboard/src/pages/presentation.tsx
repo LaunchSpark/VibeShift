@@ -309,7 +309,7 @@ export default function PresentationPage() {
             </Slide>
 
             <Slide className="gap-5">
-              <Heading title="How sure are we, and where does Laya miss?" speaker="Braylon" />
+              <Heading title="How sure are we, and where does Laya miss?" speaker="Trigg" />
               <div className="grid grid-cols-[0.8fr_1.2fr] gap-4">
                 <Card className="gap-3">
                   <CardHeader>
