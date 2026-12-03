@@ -1,14 +1,16 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts'
 import Reveal from 'reveal.js'
 import 'reveal.js/reveal.css'
-import { Activity, ChevronRight, Filter, MessageSquareText } from 'lucide-react'
+import { ChevronRight, MessageSquareText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EMOTION_COLORS, LABELS, labelName } from '@/lib/emotions'
 import {
-  AGREEMENT, BEST, DEMO_MODEL, LABELED, LATENCY, LAYA_ERRORS, LAYA_F1, METRICS, MODELS, TEST,
+  AGREEMENT, BEST, DEMO_MODEL, LABELED, LATENCY, LAYA_ERRORS, LAYA_F1, METRICS, MODELS, TAU, TEST,
 } from '@/lib/presentation'
 import { cn } from '@/lib/utils'
 
@@ -26,12 +28,6 @@ const METRIC_DEFINITIONS = [
   ['Balanced accuracy', 'Share of each emotion found, averaged so all seven count equally.'],
   ['Macro-F1', 'Balances false alarms and misses, averaged across all seven.'],
   ["Cohen's kappa", 'Agreement beyond chance. 0 means chance, 1 means perfect.'],
-]
-
-const USES = [
-  { icon: Activity, title: 'See the shift', text: 'Track seven emotions across a server over time.' },
-  { icon: Filter, title: 'Narrow it down', text: 'Filter by channel or member to see where to look.' },
-  { icon: MessageSquareText, title: 'Try it live', text: 'Type a message and see a score for every emotion.' },
 ]
 
 const pct = (n: number, of: number) => `${Math.round((100 * n) / of)}%`
@@ -176,6 +172,63 @@ const AGREEMENT_BARS: Bar[] = [
   })),
 ]
 
+const MONO = 'var(--font-mono)'
+const TAU_DATA = TAU.points.map(([tau, neutralPct, macroF1]) => ({ tau, neutralPct, macroF1 }))
+const TAU_CONFIG = {
+  neutralPct: { label: 'Called neutral', color: 'var(--foreground)' },
+  macroF1: { label: 'Macro-F1', color: 'var(--foreground)' },
+} satisfies ChartConfig
+const chosenPoint = (key: 'neutralPct' | 'macroF1') =>
+  key === 'neutralPct' ? TAU.peopleNeutralPct : TAU.chosen.macroF1
+
+/**
+ * One measure against τ. Two of these side by side instead of one chart with two y-axes. The
+ * vertical line marks the chosen τ in both.
+ */
+function TauChart({ dataKey, domain, ticks, format, reference }: {
+  dataKey: 'neutralPct' | 'macroF1'
+  domain: [number, number]
+  ticks: number[]
+  format: (v: number) => string
+  reference?: { y: number; label: string }
+}) {
+  const axis = { tickLine: false, axisLine: false, tick: { fontFamily: MONO, fontSize: 12 } }
+  return (
+    <ChartContainer config={TAU_CONFIG} className="aspect-auto h-52 w-full">
+      <LineChart data={TAU_DATA} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <XAxis dataKey="tau" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickMargin={8} {...axis} />
+        <YAxis domain={domain} ticks={ticks} tickFormatter={format} width={44} {...axis} />
+        {reference && (
+          <ReferenceLine
+            y={reference.y}
+            stroke="var(--muted-foreground)"
+            strokeDasharray="4 4"
+            label={{ value: reference.label, position: 'insideBottomLeft', fill: 'var(--muted-foreground)', fontSize: 12 }}
+          />
+        )}
+        <ReferenceLine x={TAU.chosen.tau} stroke="var(--muted-foreground)" />
+        <ChartTooltip
+          cursor={{ stroke: 'var(--border)' }}
+          content={({ active, payload }) => {
+            const p = active ? payload?.[0]?.payload : undefined
+            if (!p) return null
+            return (
+              <div className="grid gap-1 rounded-lg border bg-popover px-2.5 py-1.5 text-xs shadow-xl">
+                <div className="font-medium">τ = {p.tau.toFixed(2)}</div>
+                <div className="flex justify-between gap-4"><span className="text-muted-foreground">Called neutral</span><span className="font-mono">{p.neutralPct.toFixed(0)}%</span></div>
+                <div className="flex justify-between gap-4"><span className="text-muted-foreground">Macro-F1</span><span className="font-mono">{p.macroF1.toFixed(3)}</span></div>
+              </div>
+            )
+          }}
+        />
+        <Line dataKey={dataKey} type="linear" stroke="var(--foreground)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+        <ReferenceDot x={TAU.chosen.tau} y={chosenPoint(dataKey)} r={5} fill="var(--foreground)" stroke="var(--card)" strokeWidth={2} />
+      </LineChart>
+    </ChartContainer>
+  )
+}
+
 export default function PresentationPage() {
   const deckRef = useRef<HTMLDivElement>(null)
 
@@ -247,16 +300,14 @@ export default function PresentationPage() {
                 subtitle="Moderators can't read everything. VibeShift reads it and shows where the mood changes."
                 speaker="Lucas"
               />
-              <div className="flex items-stretch gap-1">
+              <div className="flex items-start gap-2">
                 {PIPELINE.map(([name, text], i) => (
-                  <div key={name} className="flex flex-1 items-center gap-1">
-                    <Card className="h-full flex-1 gap-2 py-4">
-                      <CardHeader className="px-4">
-                        <CardTitle className="text-lg">{name}</CardTitle>
-                        <CardDescription className="text-sm leading-snug">{text}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                    {i < PIPELINE.length - 1 && <ChevronRight className="size-5 shrink-0 text-muted-foreground" />}
+                  <div key={name} className="flex flex-1 items-start gap-2">
+                    <div className="flex flex-1 flex-col gap-1">
+                      <span className="text-xl font-medium">{name}</span>
+                      <span className="text-sm leading-snug text-muted-foreground">{text}</span>
+                    </div>
+                    {i < PIPELINE.length - 1 && <ChevronRight className="mt-1.5 size-5 shrink-0 text-muted-foreground" />}
                   </div>
                 ))}
               </div>
@@ -264,10 +315,6 @@ export default function PresentationPage() {
                 <span className="text-foreground">Laya</span> is an emotion model we fine-tuned. It reads the message
                 plus the four before it (W=5), because tone depends on context.
               </p>
-              {/* New tabs, so the deck keeps its place. */}
-              <Button asChild size="lg" className="h-11 w-fit px-5 text-base">
-                <a href="/" target="_blank" rel="noreferrer"><Activity />Open dashboard</a>
-              </Button>
             </Slide>
 
             {/* Braylon */}
@@ -308,6 +355,50 @@ export default function PresentationPage() {
               </p>
             </Slide>
 
+            <Slide className="gap-4">
+              <Heading
+                title="The neutral cutoff, τ"
+                subtitle="If Laya's strongest emotion scores below τ, we call the message neutral. Higher τ, more neutral."
+                speaker="Braylon"
+              />
+              <div className="grid grid-cols-2 gap-4">
+                <Card className="gap-2 py-4">
+                  <CardHeader className="px-4">
+                    <CardTitle className="text-base">Messages Laya calls neutral, by τ</CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-2">
+                    <TauChart
+                      dataKey="neutralPct"
+                      domain={[40, 100]}
+                      ticks={[40, 60, 80, 100]}
+                      format={(v) => `${v}%`}
+                      reference={{ y: TAU.peopleNeutralPct, label: `People: ${TAU.peopleNeutralPct}%` }}
+                    />
+                  </CardContent>
+                </Card>
+                <Card className="gap-2 py-4">
+                  <CardHeader className="px-4">
+                    <CardTitle className="text-base">Macro-F1, by τ</CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-2">
+                    <TauChart dataKey="macroF1" domain={[0.1, 0.3]} ticks={[0.1, 0.2, 0.3]} format={(v) => v.toFixed(1)} />
+                  </CardContent>
+                </Card>
+              </div>
+              <p className="text-xl">
+                We set τ = {TAU.chosen.tau} so Laya calls as many messages neutral as people do.{' '}
+                <span className="text-muted-foreground">
+                  It costs a little macro-F1 ({TAU.best.macroF1.toFixed(2)} at best, {TAU.chosen.macroF1.toFixed(2)} here),
+                  but the mix of labels matches people.
+                </span>
+              </p>
+              {/* Narrower than the slide, so it clears Reveal's arrows at bottom right. */}
+              <p className="max-w-[85%] text-sm text-muted-foreground">
+                Picked on the {TAU.messages} training messages, never the test set. The model table's run picked
+                τ = {TAU.tableTau} the same way. The live dashboard skips τ and shows all seven scores.
+              </p>
+            </Slide>
+
             <Slide className="gap-5">
               <Heading title="How sure are we, and where does Laya miss?" speaker="Trigg" />
               <div className="grid grid-cols-[0.8fr_1.2fr] gap-4">
@@ -334,7 +425,9 @@ export default function PresentationPage() {
               </div>
               <p className="text-xl">
                 {pct(shortReplies.count, LAYA_ERRORS.total)} of misses are replies of three words or fewer.{' '}
-                <span className="text-muted-foreground">They give the model little to go on.</span>
+                <span className="text-muted-foreground">
+                  But {pct(shortReplies.testMessages, TEST.messages)} of test messages are, too.
+                </span>
               </p>
             </Slide>
 
@@ -373,38 +466,23 @@ export default function PresentationPage() {
                 speaker="Isaiah"
               />
               <ModelTable />
-              {/* Button on the left: Reveal's arrows sit at bottom right. */}
-              <div className="flex items-center gap-4">
-                <Button asChild size="lg" variant="outline" className="h-10 shrink-0 px-4 text-base">
-                  <a href="/try-model" target="_blank" rel="noreferrer"><MessageSquareText />Try the model</a>
-                </Button>
-                <p className="text-sm text-muted-foreground">
-                  Bold = best. Scored against Braylon's labels; only 3 anger and 1 fear in the test set.
-                </p>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Bold = best. Scored against Braylon's labels; only 3 anger and 1 fear in the test set.
+              </p>
             </Slide>
 
             {/* Lucas */}
             <Slide className="gap-6">
               <Heading title="So is it useful?" speaker="Lucas" />
-              <div className="grid grid-cols-3 gap-4">
-                {USES.map(({ icon: Icon, title, text }) => (
-                  <Card key={title}>
-                    <CardHeader>
-                      <Icon className="mb-2 size-7" />
-                      <CardTitle className="text-xl">{title}</CardTitle>
-                      <CardDescription className="text-base">{text}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-              <p className="text-2xl">
-                Yes, for knowing where to look. <span className="text-muted-foreground">People still make the call.</span>
+              <p className="text-5xl leading-tight font-light">
+                Yes, for knowing where to look.
+                <br />
+                <span className="text-muted-foreground">People still make the call.</span>
               </p>
-              <p className="text-base text-muted-foreground">
-                Limits: a small test set that's {TEST.neutralPct}% neutral, two labelers, and a model that agrees with
-                people less than they agree with each other.
-              </p>
+              {/* Last slide, so the deck is done before switching to the live model. New tab keeps the deck's place. */}
+              <Button asChild size="lg" className="h-11 w-fit px-5 text-base">
+                <a href="/try-model" target="_blank" rel="noreferrer"><MessageSquareText />Try the model</a>
+              </Button>
             </Slide>
           </section>
         </div>

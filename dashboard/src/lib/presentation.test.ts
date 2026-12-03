@@ -5,7 +5,7 @@ import humanW5 from '../../../evaluation/results/human_labeled_w5/model_comparis
 import stats from '../../../evaluation/results/presentation_w5/stats.json'
 import { LABELS } from './emotions'
 import {
-  AGREEMENT, BEST, LABELED, LATENCY, LAYA_ERRORS, LAYA_F1, METRICS, MODELS, TEST, type Scores,
+  AGREEMENT, BEST, LABELED, LATENCY, LAYA_ERRORS, LAYA_F1, METRICS, MODELS, TAU, TEST, type Scores,
 } from './presentation'
 
 const c = combined.results
@@ -59,6 +59,7 @@ describe('presentation stats', () => {
     near(LAYA_F1.high, stats.laya_macro_f1.high_95)
     expect(LAYA_ERRORS.total).toBe(stats.laya_errors.n)
     expect(Object.fromEntries(LAYA_ERRORS.categories.map((e) => [e.id, e.count]))).toEqual(stats.laya_errors.categories)
+    expect(Object.fromEntries(LAYA_ERRORS.categories.map((e) => [e.id, e.testMessages]))).toEqual(stats.laya_errors.test_messages)
   })
   it('shows measured latency', () => {
     const measured: Record<string, number> = stats.latency_ms
@@ -76,5 +77,21 @@ describe('presentation stats', () => {
       expect(actual.n).toBe(a.human.n)
       near(m.kappa, actual.mean_kappa)
     }
+  })
+  it('shows the τ curve', () => {
+    const t = stats.laya_tau
+    expect(TAU.messages).toBe(t.messages)
+    near(TAU.peopleNeutralPct, t.human_neutral_pct, 0)
+    near(TAU.chosen.tau, t.selected.tau, 2)
+    near(TAU.chosen.macroF1, t.selected.macro_f1, 2)
+    near(TAU.best.tau, t.best_macro_f1.tau, 2)
+    near(TAU.best.macroF1, t.best_macro_f1.macro_f1, 2)
+    near(TAU.tableTau, stats.table_tau, 2)
+    expect(TAU.points).toHaveLength(t.points.length)
+    TAU.points.forEach(([tau, neutralPct, macroF1], i) => {
+      near(tau, t.points[i].tau, 2)
+      near(neutralPct, t.points[i].neutral_pct, 1)
+      near(macroF1, t.points[i].macro_f1)
+    })
   })
 })
